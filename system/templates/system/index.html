@@ -1,16 +1,58 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>系统首页</title>
-</head>
-<body>
-    <p>首页显示一定数目的新闻</p>
-    {% for item in sinaNewsList %}
-        {{item.title}}<br/>
-    {% endfor %}
-    <form action="showAsLabel" method="post">
-        label:<input type="text" name="myLabel"><br>
-        <input type="submit">
-    </form>
-</body>
-</html>
+{% extends 'system/base.html' %}
+
+{% block title %}首页 - 网络舆情分析系统{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="number">{{ total_news }}</div>
+        <div class="label">新闻总数</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ label_stats|length }}</div>
+        <div class="label">新闻分类</div>
+    </div>
+    {% if unread_alerts > 0 %}
+    <div class="stat-card" style="background: linear-gradient(135deg, #ff6b6b 0%, #ff4757 100%);">
+        <div class="number" style="color: white;">{{ unread_alerts }}</div>
+        <div class="label" style="color: rgba(255,255,255,0.8);">未读预警</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">新闻分类统计</h3>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 15px;">
+        {% for stat in label_stats %}
+        <a href="{% url 'showAsLabel' %}?myLabel={{ stat.label }}" style="text-decoration: none; color: inherit;">
+            <div style="background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%); padding: 15px 25px; border-radius: 8px; text-align: center; min-width: 100px; transition: transform 0.3s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 24px; font-weight: bold; color: #667eea;">{{ stat.count }}</div>
+                <div style="font-size: 14px; color: #666; margin-top: 5px;">{{ stat.label }}</div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">最新新闻</h3>
+    </div>
+    <ul class="news-list">
+        {% for news in recent_news %}
+        <li class="news-item">
+            <a href="{% url 'news_detail' news.id %}" class="title">{{ news.title }}</a>
+            <div class="meta">
+                <span class="label">{{ news.label }}</span>
+                <span>{{ news.time_str }}</span>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <div style="margin-top: 20px; text-align: center;">
+        <a href="{% url 'search' %}" class="btn btn-primary">查看更多新闻</a>
+    </div>
+</div>
+{% endblock %}

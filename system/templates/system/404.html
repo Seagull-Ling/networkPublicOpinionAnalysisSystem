@@ -1,0 +1,15 @@
+{% extends 'system/base.html' %}
+
+{% block title %}页面不存在 - 网络舆情分析系统{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 80px 20px;">
+    <div style="font-size: 120px; font-weight: bold; color: #ddd; margin-bottom: 20px;">404</div>
+    <h2 style="color: #333; margin-bottom: 15px;">页面不存在</h2>
+    <p style="color: #999; margin-bottom: 30px;">您访问的页面不存在或已被删除</p>
+    <div>
+        <a href="{% url 'index' %}" class="btn btn-primary">返回首页</a>
+        <a href="{% url 'search' %}" class="btn btn-secondary" style="margin-left: 10px;">搜索新闻</a>
+    </div>
+</div>
+{% endblock %}

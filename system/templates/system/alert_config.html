@@ -1,0 +1,295 @@
+{% extends 'system/base.html' %}
+
+{% block title %}舆情预警 - 网络舆情分析系统{% endblock %}
+
+{% block content %}
+{% if unread_alerts %}
+<div class="card" style="background: linear-gradient(135deg, #ff6b6b22 0%, #ff475722 100%); border: 1px solid #ff475733;">
+    <div class="card-header" style="border-bottom-color: #ff475733;">
+        <h3 class="card-title" style="color: #ff4757;">⚠️ 未读预警 ({{ unread_count }} 条)</h3>
+    </div>
+    <div style="max-height: 400px; overflow-y: auto;">
+        {% for alert in unread_alerts %}
+        <div class="alert-item alert-level-{{ alert.level }}" onclick="markAsRead({{ alert.id }}, this)" style="cursor: pointer;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                        <span class="level-badge level-{{ alert.level }}">
+                            {% if alert.level == 'high' %}高风险{% elif alert.level == 'medium' %}中风险{% else %}低风险{% endif %}
+                        </span>
+                        <span style="font-weight: bold; color: #333;">{{ alert.keyword }}</span>
+                        <span style="font-size: 12px; color: #999;">({{ alert.get_alert_type_display }})</span>
+                    </div>
+                    <p style="margin: 0; color: #666; font-size: 14px;">{{ alert.message }}</p>
+                    <p style="margin: 5px 0 0 0; font-size: 12px; color: #999;">
+                        相关新闻：{{ alert.news_count }} 条
+                    </p>
+                </div>
+                <div style="text-align: right;">
+                    <div class="alert-time">{{ alert.created_at|date:"Y-m-d H:i" }}</div>
+                    <span style="font-size: 11px; color: #999;">点击标记已读</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div style="margin-top: 15px; text-align: center;">
+        <button class="btn btn-sm btn-primary" onclick="markAllAsRead()">全部标记已读</button>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 class="card-title">预警配置</h3>
+        <button class="btn btn-sm btn-primary" onclick="showAddConfig()">+ 添加预警</button>
+    </div>
+    
+    <div id="addConfigForm" style="display: none; background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <h4 style="margin-bottom: 15px;">添加预警配置</h4>
+        <form method="post" action="{% url 'alert_config' %}">
+            {% csrf_token %}
+            <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>敏感关键词</label>
+                    <input type="text" name="keyword" class="form-control" placeholder="例如：疫情、事故、危机" required style="width: 200px;">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>预警类型</label>
+                    <select name="alert_type" class="form-control" style="width: 150px;">
+                        <option value="keyword">关键词预警</option>
+                        <option value="volume">新闻量异常</option>
+                        <option value="both">关键词+新闻量</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>新闻量阈值</label>
+                    <input type="number" name="volume_threshold" class="form-control" value="10" min="1" style="width: 100px;">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary">保存配置</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideAddConfig()">取消</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    {% if configs %}
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="background: #f8f9fa;">
+                <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">关键词</th>
+                <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">预警类型</th>
+                <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">阈值</th>
+                <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">状态</th>
+                <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">创建时间</th>
+                <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for config in configs %}
+            <tr id="config-row-{{ config.id }}">
+                <td style="padding: 12px; border-bottom: 1px solid #eee; font-weight: 500;">{{ config.keyword }}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #eee;">
+                    {% if config.alert_type == 'keyword' %}关键词预警
+                    {% elif config.alert_type == 'volume' %}新闻量异常
+                    {% else %}关键词+新闻量{% endif %}
+                </td>
+                <td style="padding: 12px; border-bottom: 1px solid #eee;">{{ config.volume_threshold }} 条</td>
+                <td style="padding: 12px; border-bottom: 1px solid #eee;">
+                    <span class="level-badge {% if config.is_active %}level-low{% else %}level-medium{% endif %}" id="status-{{ config.id }}">
+                        {% if config.is_active %}已启用{% else %}已停用{% endif %}
+                    </span>
+                </td>
+                <td style="padding: 12px; border-bottom: 1px solid #eee; font-size: 12px; color: #999;">
+                    {{ config.created_at|date:"Y-m-d H:i" }}
+                </td>
+                <td style="padding: 12px; border-bottom: 1px solid #eee;">
+                    <button class="btn btn-sm {% if config.is_active %}btn-secondary{% else %}btn-primary{% endif %}" onclick="toggleConfig({{ config.id }})" id="toggle-btn-{{ config.id }}">
+                        {% if config.is_active %}停用{% else %}启用{% endif %}
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteConfig({{ config.id }})">删除</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">⚙️</div>
+        <p>暂无预警配置</p>
+        <p style="font-size: 12px; color: #999; margin-top: 10px;">
+            点击上方"添加预警"按钮设置敏感关键词预警
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3 class="card-title">预警历史记录</h3>
+    </div>
+    
+    {% if recent_alerts %}
+    <div style="max-height: 500px; overflow-y: auto;">
+        {% for alert in recent_alerts %}
+        <div class="alert-item {% if alert.is_read %}read{% endif %} alert-level-{{ alert.level }}">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                        <span class="level-badge level-{{ alert.level }}">
+                            {% if alert.level == 'high' %}高风险{% elif alert.level == 'medium' %}中风险{% else %}低风险{% endif %}
+                        </span>
+                        <span style="font-weight: bold; color: #333;">{{ alert.keyword }}</span>
+                        {% if alert.is_read %}
+                        <span style="font-size: 11px; color: #999; background: #f0f0f0; padding: 2px 6px; border-radius: 3px;">已读</span>
+                        {% endif %}
+                    </div>
+                    <p style="margin: 0; color: #666; font-size: 14px;">{{ alert.message }}</p>
+                    <p style="margin: 5px 0 0 0; font-size: 12px; color: #999;">
+                        相关新闻：{{ alert.news_count }} 条 | 预警时间：{{ alert.created_at|date:"Y-m-d H:i" }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">📋</div>
+        <p>暂无预警记录</p>
+        <p style="font-size: 12px; color: #999; margin-top: 10px;">
+            设置预警配置后，系统会自动检测并生成预警记录
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3 class="card-title">预警功能说明</h3>
+    </div>
+    <div style="font-size: 14px; color: #666; line-height: 1.8;">
+        <p>⚠️ <strong>预警类型说明：</strong></p>
+        <ul style="margin: 10px 0 20px 20px; padding: 0;">
+            <li><strong>关键词预警：</strong>当包含指定关键词的新闻数量达到阈值时触发预警</li>
+            <li><strong>新闻量异常：</strong>当新闻发布量出现异常波动时触发预警</li>
+            <li><strong>关键词+新闻量：</strong>同时监测关键词和新闻量异常</li>
+        </ul>
+        
+        <p>🔔 <strong>预警级别：</strong></p>
+        <ul style="margin: 10px 0 0 20px; padding: 0;">
+            <li><span class="level-badge level-high">高风险</span>：新闻量超过阈值2倍以上</li>
+            <li><span class="level-badge level-medium">中风险</span>：新闻量达到或超过阈值</li>
+            <li><span class="level-badge level-low">低风险</span>：轻微异常，需要关注</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showAddConfig() {
+    document.getElementById('addConfigForm').style.display = 'block';
+}
+
+function hideAddConfig() {
+    document.getElementById('addConfigForm').style.display = 'none';
+}
+
+function toggleConfig(configId) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '{% url "toggle_alert_config" %}', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.setRequestHeader('X-CSRFToken', getCookie('csrftoken'));
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                var statusEl = document.getElementById('status-' + configId);
+                var btnEl = document.getElementById('toggle-btn-' + configId);
+                
+                if (response.is_active) {
+                    statusEl.textContent = '已启用';
+                    statusEl.className = 'level-badge level-low';
+                    btnEl.textContent = '停用';
+                    btnEl.className = 'btn btn-sm btn-secondary';
+                } else {
+                    statusEl.textContent = '已停用';
+                    statusEl.className = 'level-badge level-medium';
+                    btnEl.textContent = '启用';
+                    btnEl.className = 'btn btn-sm btn-primary';
+                }
+            }
+        }
+    };
+    
+    xhr.send('config_id=' + encodeURIComponent(configId));
+}
+
+function deleteConfig(configId) {
+    if (!confirm('确定要删除这个预警配置吗？')) {
+        return;
+    }
+    
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '{% url "delete_alert_config" %}', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.setRequestHeader('X-CSRFToken', getCookie('csrftoken'));
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                var row = document.getElementById('config-row-' + configId);
+                if (row) {
+                    row.style.opacity = '0.5';
+                    row.style.textDecoration = 'line-through';
+                    setTimeout(function() {
+                        row.remove();
+                    }, 500);
+                }
+            }
+        }
+    };
+    
+    xhr.send('config_id=' + encodeURIComponent(configId));
+}
+
+function markAsRead(alertId, element) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '{% url "mark_alert_read" %}', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.setRequestHeader('X-CSRFToken', getCookie('csrftoken'));
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                element.classList.add('read');
+                element.style.opacity = '0.6';
+            }
+        }
+    };
+    
+    xhr.send('alert_id=' + encodeURIComponent(alertId));
+}
+
+function markAllAsRead() {
+    var alertItems = document.querySelectorAll('.alert-item:not(.read)');
+    alertItems.forEach(function(item) {
+        item.classList.add('read');
+        item.style.opacity = '0.6';
+    });
+    location.reload();
+}
+
+function getCookie(name) {
+    var value = "; " + document.cookie;
+    var parts = value.split("; " + name + "=");
+    if (parts.length == 2) return parts.pop().split(";").shift();
+}
+</script>
+{% endblock %}

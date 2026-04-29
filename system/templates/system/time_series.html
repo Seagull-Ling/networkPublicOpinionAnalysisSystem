@@ -47,21 +47,21 @@
             <div class="bar-chart" id="trendChart">
                 {% if period == 'day' %}
                     {% for item in daily_data|slice:":30" %}
-                    <div class="bar" style="height: {% widthratio item.count 100 300 %}px; min-height: 5px;">
+                    <div class="bar" style="height: {% widthratio item.count daily_max 280 %}px; min-height: 5px;">
                         <span class="count">{{ item.count }}</span>
                         <span class="label">{{ item.date|slice:"5:" }}</span>
                     </div>
                     {% endfor %}
                 {% elif period == 'week' %}
                     {% for item in weekly_data %}
-                    <div class="bar" style="height: {% widthratio item.count 100 300 %}px; min-height: 5px;">
+                    <div class="bar" style="height: {% widthratio item.count weekly_max 280 %}px; min-height: 5px;">
                         <span class="count">{{ item.count }}</span>
                         <span class="label">{{ item.date|slice:"5:" }}</span>
                     </div>
                     {% endfor %}
                 {% else %}
                     {% for item in monthly_data %}
-                    <div class="bar" style="height: {% widthratio item.count 100 300 %}px; min-height: 5px;">
+                    <div class="bar" style="height: {% widthratio item.count monthly_max 280 %}px; min-height: 5px;">
                         <span class="count">{{ item.count }}</span>
                         <span class="label">{{ item.date }}</span>
                     </div>

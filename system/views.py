@@ -438,6 +438,15 @@ def time_series(request):
     
     label_comparison = get_label_time_comparison()
     
+    def get_max_count(data_list):
+        if not data_list:
+            return 1
+        return max([item['count'] for item in data_list])
+    
+    daily_max = get_max_count(daily_data)
+    weekly_max = get_max_count(weekly_data)
+    monthly_max = get_max_count(monthly_data)
+    
     context = {
         'period': period,
         'label': label,
@@ -446,6 +455,9 @@ def time_series(request):
         'weekly_data': weekly_data,
         'monthly_data': monthly_data,
         'label_comparison': label_comparison,
+        'daily_max': daily_max,
+        'weekly_max': weekly_max,
+        'monthly_max': monthly_max,
     }
     return render(request, 'system/time_series.html', context)
 

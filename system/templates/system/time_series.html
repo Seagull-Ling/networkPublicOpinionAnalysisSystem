@@ -1,0 +1,195 @@
+{% extends 'system/base.html' %}
+
+{% block title %}时间序列分析 - 网络舆情分析系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">时间序列分析</h3>
+    </div>
+    <div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0;">
+            <label>时间粒度</label>
+            <select id="periodSelect" class="form-control" style="width: 150px;">
+                <option value="day" {% if period == 'day' %}selected{% endif %}>按天</option>
+                <option value="week" {% if period == 'week' %}selected{% endif %}>按周</option>
+                <option value="month" {% if period == 'month' %}selected{% endif %}>按月</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label>分类筛选</label>
+            <select id="labelSelect" class="form-control" style="width: 150px;">
+                <option value="all" {% if label == 'all' %}selected{% endif %}>全部分类</option>
+                {% for l in labels %}
+                <option value="{{ l }}" {% if label == l %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="applyFilter()">应用筛选</button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="tabs">
+        <div class="tab active" onclick="showTab('trend')">发布量趋势</div>
+        <div class="tab" onclick="showTab('comparison')">分类对比</div>
+    </div>
+    
+    <div id="tab-trend" class="tab-content active">
+        <div class="card-header" style="border-bottom: none; padding-bottom: 0;">
+            <h4>新闻发布量趋势图</h4>
+        </div>
+        <div class="chart-container">
+            {% if daily_data %}
+            <div class="bar-chart" id="trendChart">
+                {% if period == 'day' %}
+                    {% for item in daily_data|slice:":30" %}
+                    <div class="bar" style="height: {% widthratio item.count 100 300 %}px; min-height: 5px;">
+                        <span class="count">{{ item.count }}</span>
+                        <span class="label">{{ item.date|slice:"5:" }}</span>
+                    </div>
+                    {% endfor %}
+                {% elif period == 'week' %}
+                    {% for item in weekly_data %}
+                    <div class="bar" style="height: {% widthratio item.count 100 300 %}px; min-height: 5px;">
+                        <span class="count">{{ item.count }}</span>
+                        <span class="label">{{ item.date|slice:"5:" }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    {% for item in monthly_data %}
+                    <div class="bar" style="height: {% widthratio item.count 100 300 %}px; min-height: 5px;">
+                        <span class="count">{{ item.count }}</span>
+                        <span class="label">{{ item.date }}</span>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">📊</div>
+                <p>暂无数据</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+            <h4 style="margin-bottom: 15px;">数据统计</h4>
+            <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+                <div style="background: #f8f9fa; padding: 15px 25px; border-radius: 8px; min-width: 150px;">
+                    <div style="font-size: 24px; font-weight: bold; color: #667eea;">
+                        {% if period == 'day' %}{{ daily_data|length }}{% elif period == 'week' %}{{ weekly_data|length }}{% else %}{{ monthly_data|length }}{% endif %}
+                    </div>
+                    <div style="font-size: 12px; color: #999; margin-top: 5px;">
+                        {% if period == 'day' %}天数{% elif period == 'week' %}周数{% else %}月数{% endif %}
+                    </div>
+                </div>
+                <div style="background: #f8f9fa; padding: 15px 25px; border-radius: 8px; min-width: 150px;">
+                    <div style="font-size: 24px; font-weight: bold; color: #667eea;">
+                        {% if period == 'day' %}
+                            {% for item in daily_data %}{% if forloop.first %}{{ item.count }}{% endif %}{% endfor %}
+                        {% elif period == 'week' %}
+                            {% for item in weekly_data %}{% if forloop.first %}{{ item.count }}{% endif %}{% endfor %}
+                        {% else %}
+                            {% for item in monthly_data %}{% if forloop.first %}{{ item.count }}{% endif %}{% endfor %}
+                        {% endif %}
+                    </div>
+                    <div style="font-size: 12px; color: #999; margin-top: 5px;">最新发布量</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="tab-comparison" class="tab-content">
+        <div class="card-header" style="border-bottom: none; padding-bottom: 0;">
+            <h4>不同分类时间趋势对比</h4>
+        </div>
+        <div class="legend">
+            {% for label_data in label_comparison %}
+            <div class="legend-item">
+                <div class="legend-color" style="background: hsl({% widthratio forloop.counter0 label_comparison|length 360 %}, 70%, 60%);"></div>
+                <span>{{ label_data.0 }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+                <thead>
+                    <tr style="background: #f8f9fa;">
+                        <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">日期</th>
+                        {% for label_data in label_comparison %}
+                        <th style="padding: 12px; text-align: center; border-bottom: 2px solid #ddd;">{{ label_data.0 }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in "0123456789"|make_list %}
+                    {% if forloop.counter0 < daily_data|length %}
+                    {% with item=daily_data|slice:":10" %}
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ item.forloop.counter0.date }}</td>
+                        {% for label_data in label_comparison %}
+                        <td style="padding: 10px; text-align: center; border-bottom: 1px solid #eee;">
+                            {% for day_data in label_data.1 %}
+                                {% if day_data.date == item.forloop.counter0.date %}
+                                    {{ day_data.count }}
+                                {% endif %}
+                            {% empty %}
+                                0
+                            {% endfor %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endwith %}
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div style="margin-top: 30px;">
+            <h4 style="margin-bottom: 15px;">各分类统计</h4>
+            <div style="display: flex; flex-wrap: wrap; gap: 15px;">
+                {% for label_name, label_data in label_comparison.items %}
+                <div style="background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%); padding: 15px 20px; border-radius: 8px; min-width: 180px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <span style="font-weight: bold; color: #333;">{{ label_name }}</span>
+                        <span style="background: #667eea; color: white; padding: 2px 10px; border-radius: 10px; font-size: 12px;">
+                            {% for d in label_data %}{% if forloop.first %}{{ d.count }}{% endif %}{% endfor %}
+                        </span>
+                    </div>
+                    <div style="font-size: 12px; color: #999;">
+                        共 {{ label_data|length }} 天有数据
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(tabName) {
+    document.querySelectorAll('.tab').forEach(function(tab) {
+        tab.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-content').forEach(function(content) {
+        content.classList.remove('active');
+    });
+    
+    event.target.classList.add('active');
+    document.getElementById('tab-' + tabName).classList.add('active');
+}
+
+function applyFilter() {
+    var period = document.getElementById('periodSelect').value;
+    var label = document.getElementById('labelSelect').value;
+    window.location.href = '{% url "time_series" %}?period=' + period + '&label=' + label;
+}
+</script>
+{% endblock %}

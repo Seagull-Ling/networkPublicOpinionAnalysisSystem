@@ -1,0 +1,123 @@
+{% extends 'system/base.html' %}
+
+{% block title %}我的收藏 - 网络舆情分析系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 class="card-title">我的收藏 (共 {{ total_count }} 条)</h3>
+        <a href="{% url 'search' %}" class="btn btn-sm btn-primary">去浏览新闻</a>
+    </div>
+    
+    {% if favorites %}
+    <ul class="news-list">
+        {% for fav in favorites %}
+        <li class="news-item">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="flex: 1;">
+                    <a href="{{ fav.news_url }}" target="_blank" class="title">{{ fav.news_title }}</a>
+                    <div class="meta">
+                        <span class="label">{{ fav.news_label }}</span>
+                        <span>收藏时间：{{ fav.created_at|date:"Y-m-d H:i" }}</span>
+                        <span>新闻时间：{{ fav.news_time|date:"Y-m-d H:i" }}</span>
+                    </div>
+                </div>
+                <button class="btn btn-sm btn-danger" onclick="removeFavorite({{ fav.id }}, '{{ fav.news_url|escapejs }}')">
+                    取消收藏
+                </button>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    
+    {% if favorites.has_other_pages %}
+    <div class="pagination">
+        {% if favorites.has_previous %}
+        <a href="?page={{ favorites.previous_page_number }}">上一页</a>
+        {% endif %}
+        
+        {% for num in favorites.paginator.page_range %}
+            {% if favorites.number == num %}
+            <span class="current">{{ num }}</span>
+            {% elif num > favorites.number|add:'-3' and num < favorites.number|add:'3' %}
+            <a href="?page={{ num }}">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        
+        {% if favorites.has_next %}
+        <a href="?page={{ favorites.next_page_number }}">下一页</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">⭐</div>
+        <p>您还没有收藏任何新闻</p>
+        <p style="font-size: 12px; color: #999; margin-top: 10px;">
+            浏览新闻时，点击"收藏"按钮即可将新闻添加到收藏夹
+        </p>
+        <div style="margin-top: 20px;">
+            <a href="{% url 'index' %}" class="btn btn-primary">去首页浏览</a>
+            <a href="{% url 'search' %}" class="btn btn-secondary">搜索新闻</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3 class="card-title">收藏功能说明</h3>
+    </div>
+    <div style="font-size: 14px; color: #666; line-height: 1.8;">
+        <p>📌 <strong>如何收藏新闻？</strong></p>
+        <ul style="margin: 10px 0 20px 20px; padding: 0;">
+            <li>在首页、搜索结果页、分类页面中，每条新闻右侧都有"收藏"按钮</li>
+            <li>在新闻详情页中，标题右侧也有"收藏"按钮</li>
+            <li>点击按钮即可将新闻添加到收藏夹</li>
+        </ul>
+        
+        <p>🔍 <strong>收藏夹特点：</strong></p>
+        <ul style="margin: 10px 0 0 20px; padding: 0;">
+            <li>支持分页查看所有收藏的新闻</li>
+            <li>可以随时取消收藏</li>
+            <li>点击新闻标题可直接跳转到原文链接</li>
+            <li>显示收藏时间和新闻原始发布时间</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function removeFavorite(favoriteId, newsUrl) {
+    if (!confirm('确定要取消收藏这条新闻吗？')) {
+        return;
+    }
+    
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '{% url "remove_favorite" %}', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.setRequestHeader('X-CSRFToken', getCookie('csrftoken'));
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                alert(response.message);
+                location.reload();
+            } else {
+                alert(response.message);
+            }
+        }
+    };
+    
+    xhr.send('favorite_id=' + encodeURIComponent(favoriteId) + '&news_url=' + encodeURIComponent(newsUrl));
+}
+
+function getCookie(name) {
+    var value = "; " + document.cookie;
+    var parts = value.split("; " + name + "=");
+    if (parts.length == 2) return parts.pop().split(";").shift();
+}
+</script>
+{% endblock %}

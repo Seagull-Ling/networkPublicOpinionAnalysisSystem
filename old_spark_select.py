@@ -1,5 +1,5 @@
 #coding=utf-8
-"""SQLContext 数据查询"""
+"""SQLContext 数据查询（旧版 Spark 代码，已不再使用）"""
 import jieba
 import re
 from pyspark import SparkConf,SparkContext

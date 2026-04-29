@@ -109,8 +109,8 @@
                         </div>
                         <div class="topic-meta">
                             相关新闻: {{ topic.related_news|length }} 条
-                            {% if topic.time_distribution %}
-                            | 时间跨度: {{ topic.time_distribution.0.time }} - {{ topic.time_distribution|last.time }}
+                            {% if topic.start_time and topic.end_time %}
+                            | 时间跨度: {{ topic.start_time }} - {{ topic.end_time }}
                             {% endif %}
                         </div>
                         <div class="related-news" id="relatedNews{{ forloop.counter0 }}">

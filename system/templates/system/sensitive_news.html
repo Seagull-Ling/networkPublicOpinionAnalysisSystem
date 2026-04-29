@@ -105,15 +105,15 @@
         <div class="stats-grid">
             <div class="stat-card total">
                 <h3>敏感舆情总数</h3>
-                <div class="count">{{ sensitive_news|length }}</div>
+                <div class="count">{{ total_count }}</div>
             </div>
             <div class="stat-card high">
                 <h3>高风险舆情</h3>
-                <div class="count">{{ sensitive_news|selectattr:"sentiment_score","lte",-1.0|length }}</div>
+                <div class="count">{{ high_risk_count }}</div>
             </div>
             <div class="stat-card medium">
                 <h3>中风险舆情</h3>
-                <div class="count">{{ sensitive_news|selectattr:"sentiment_score","gte",-1.0|selectattr:"sentiment_score","lt",-0.5|length }}</div>
+                <div class="count">{{ medium_risk_count }}</div>
             </div>
         </div>
         

@@ -148,6 +148,15 @@ def sensitive_news_page(request):
     
     sensitive_news = analyzer.get_sensitive_news(filtered_news, threshold=threshold)
     
+    high_risk = 0
+    medium_risk = 0
+    for news in sensitive_news:
+        score = news.get('sentiment_score', 0)
+        if score <= -1.0:
+            high_risk += 1
+        elif score >= -1.0 and score < -0.5:
+            medium_risk += 1
+    
     labels = set([n.get('label', '') for n in news_list if n.get('label')])
     
     context = {
@@ -155,7 +164,10 @@ def sensitive_news_page(request):
         'sensitive_news_json': json.dumps(sensitive_news[:50], ensure_ascii=False),
         'labels': sorted(labels),
         'current_label': label,
-        'threshold': threshold
+        'threshold': threshold,
+        'total_count': len(sensitive_news[:50]),
+        'high_risk_count': high_risk,
+        'medium_risk_count': medium_risk
     }
     
     return render(request, 'system/sensitive_news.html', context)

@@ -220,10 +220,16 @@ class NewsAnalyzer:
             time_dist = sorted(topic_time_distribution[word].items())
             related_news = topic_news[word][:10]
             
+            time_dist_list = [{'time': t, 'count': c} for t, c in time_dist]
+            start_time = time_dist_list[0]['time'] if time_dist_list else None
+            end_time = time_dist_list[-1]['time'] if time_dist_list else None
+            
             topics.append({
                 'topic': word,
                 'hotness': count,
-                'time_distribution': [{'time': t, 'count': c} for t, c in time_dist],
+                'time_distribution': time_dist_list,
+                'start_time': start_time,
+                'end_time': end_time,
                 'related_news': related_news
             })
         

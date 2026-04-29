@@ -92,19 +92,19 @@
         <div class="stats-grid">
             <div class="stat-card total">
                 <h3>热门舆情总数</h3>
-                <div class="count">{{ hot_news|length }}</div>
+                <div class="count">{{ total_count }}</div>
             </div>
             <div class="stat-card positive">
                 <h3>正面舆情</h3>
-                <div class="count">{{ hot_news|dictsortreversed:"sentiment"|selectattr:"sentiment","equalto","positive"|length }}</div>
+                <div class="count">{{ sentiment_stats.positive }}</div>
             </div>
             <div class="stat-card negative">
                 <h3>负面舆情</h3>
-                <div class="count">{{ hot_news|dictsortreversed:"sentiment"|selectattr:"sentiment","equalto","negative"|length }}</div>
+                <div class="count">{{ sentiment_stats.negative }}</div>
             </div>
             <div class="stat-card neutral">
                 <h3>中性舆情</h3>
-                <div class="count">{{ hot_news|dictsortreversed:"sentiment"|selectattr:"sentiment","equalto","neutral"|length }}</div>
+                <div class="count">{{ sentiment_stats.neutral }}</div>
             </div>
         </div>
         

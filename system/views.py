@@ -38,7 +38,7 @@ def load_news_data():
     news_list = []
     
     try:
-        with open(csv_path, 'r') as f:
+        with open(csv_path, 'r', encoding='utf-8') as f:
             reader = csv.reader(f)
             for idx, row in enumerate(reader):
                 if len(row) >= 4:
@@ -88,7 +88,7 @@ def tokenize(text):
     stopwords = set()
     stopwords_path = os.path.join(settings.BASE_DIR, 'stopword.txt')
     if os.path.exists(stopwords_path):
-        with open(stopwords_path, 'r') as f:
+        with open(stopwords_path, 'r', encoding='utf-8') as f:
             for line in f:
                 stopwords.add(line.strip())
     
@@ -320,7 +320,7 @@ def index(request):
     label_stats = [{'label': k, 'count': v} for k, v in sorted(label_counts.items(), key=lambda x: -x[1])]
     
     unread_alerts = 0
-    if request.user.is_authenticated():
+    if request.user.is_authenticated:
         unread_alerts = AlertRecord.objects.filter(user=request.user, is_read=False).count()
     
     context = {
@@ -413,7 +413,7 @@ def news_detail(request, news_id):
     similar_news = find_similar_news(news_id, top_n=5)
     
     is_favorite = False
-    if request.user.is_authenticated():
+    if request.user.is_authenticated:
         is_favorite = Favorite.objects.filter(
             user=request.user,
             news_url=news_item['url']
@@ -608,7 +608,7 @@ def mark_alert_read(request):
 
 
 def user_login(request):
-    if request.user.is_authenticated():
+    if request.user.is_authenticated:
         return redirect('index')
     
     error_message = ''

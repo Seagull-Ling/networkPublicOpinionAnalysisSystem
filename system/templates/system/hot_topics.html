@@ -193,7 +193,7 @@
             }
         }
         
-        var topicsData = {{ topics|safe }};
+        var topicsData = {{ topics_json|safe }};
         
         if (topicsData.length > 0) {
             var ctx = document.getElementById('topicChart').getContext('2d');

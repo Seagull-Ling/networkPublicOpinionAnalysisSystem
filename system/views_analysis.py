@@ -6,7 +6,7 @@ from django.http import JsonResponse
 import json
 import os
 
-from analysis_tools import NewsAnalyzer, load_news_from_csv
+from .analysis_tools import NewsAnalyzer, load_news_from_csv
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEWS_CSV_PATH = os.path.join(BASE_DIR, 'data', 'roll_news_sina_com_cn.csv')
@@ -50,7 +50,7 @@ def sentiment_analysis(request):
         'sentiment_stats': sentiment_stats,
         'sentiment_ratios': sentiment_ratios,
         'sentiment_news': sentiment_news[:50],
-        'sentiment_trend': json.dumps(sentiment_trend)
+        'sentiment_trend': json.dumps(sentiment_trend, ensure_ascii=False)
     }
     
     return render(request, 'system/sentiment_analysis.html', context)
@@ -72,6 +72,7 @@ def hot_topics(request):
     
     context = {
         'topics': topics,
+        'topics_json': json.dumps(topics, ensure_ascii=False),
         'hot_news': hot_news,
         'labels': sorted(labels),
         'current_label': label
@@ -95,8 +96,8 @@ def keyword_cloud(request):
     labels = set([n.get('label', '') for n in news_list if n.get('label')])
     
     context = {
-        'word_cloud_data': json.dumps(word_cloud_data['words']),
-        'label_cloud_data': json.dumps(label_cloud_data),
+        'word_cloud_data': json.dumps(word_cloud_data['words'], ensure_ascii=False),
+        'label_cloud_data': json.dumps(label_cloud_data, ensure_ascii=False),
         'labels': sorted(labels),
         'current_label': label,
         'total_count': word_cloud_data['count']
@@ -115,17 +116,23 @@ def hot_news_page(request):
     
     hot_news = analyzer.get_hot_news(filtered_news, topN=topN)
     
+    sentiment_stats = {'positive': 0, 'negative': 0, 'neutral': 0}
+    
     for news in hot_news:
         sentiment_result = analyzer.analyze_news_sentiment(news['title'])
         news['sentiment'] = sentiment_result['sentiment']
         news['sentiment_score'] = round(sentiment_result['score'], 2)
+        sentiment_stats[news['sentiment']] += 1
     
     labels = set([n.get('label', '') for n in news_list if n.get('label')])
     
     context = {
         'hot_news': hot_news,
+        'hot_news_json': json.dumps(hot_news, ensure_ascii=False),
         'labels': sorted(labels),
-        'current_label': label
+        'current_label': label,
+        'sentiment_stats': sentiment_stats,
+        'total_count': len(hot_news)
     }
     
     return render(request, 'system/hot_news.html', context)
@@ -145,6 +152,7 @@ def sensitive_news_page(request):
     
     context = {
         'sensitive_news': sensitive_news[:50],
+        'sensitive_news_json': json.dumps(sensitive_news[:50], ensure_ascii=False),
         'labels': sorted(labels),
         'current_label': label,
         'threshold': threshold

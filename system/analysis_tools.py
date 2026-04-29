@@ -11,7 +11,7 @@ try:
 except ImportError:
     JIEBA_AVAILABLE = False
 
-from sentiment_dict import analyze_sentiment, positive_words, negative_words
+from .sentiment_dict import analyze_sentiment, positive_words, negative_words
 
 
 class SimpleTokenizer:

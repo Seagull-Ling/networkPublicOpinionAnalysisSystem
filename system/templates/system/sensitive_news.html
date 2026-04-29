@@ -191,7 +191,7 @@
     </div>
     
     <script>
-        var sensitiveNewsData = {{ sensitive_news|safe }};
+        var sensitiveNewsData = {{ sensitive_news_json|safe }};
         
         if (sensitiveNewsData.length > 0) {
             var scoreCtx = document.getElementById('scoreChart').getContext('2d');

@@ -1,0 +1,36 @@
+{% extends 'system/base.html' %}
+
+{% block title %}登录 - 网络舆情分析系统{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <h2>用户登录</h2>
+    
+    {% if error_message %}
+    <div class="error-message">{{ error_message }}</div>
+    {% endif %}
+    
+    <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>用户名</label>
+            <input type="text" name="username" class="form-control" placeholder="请输入用户名" required>
+        </div>
+        <div class="form-group">
+            <label>密码</label>
+            <input type="password" name="password" class="form-control" placeholder="请输入密码" required>
+        </div>
+        <div style="margin-top: 20px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">登录</button>
+        </div>
+    </form>
+    
+    <div style="margin-top: 20px; text-align: center; font-size: 13px; color: #999;">
+        <p>提示：请使用 Django 管理员账户登录</p>
+        <p style="margin-top: 5px;">如果没有账户，请先创建超级用户：</p>
+        <code style="background: #f5f5f5; padding: 5px 10px; border-radius: 4px; display: inline-block; margin-top: 5px;">
+            python manage.py createsuperuser
+        </code>
+    </div>
+</div>
+{% endblock %}

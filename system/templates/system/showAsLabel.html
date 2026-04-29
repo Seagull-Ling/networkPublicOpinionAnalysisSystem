@@ -1,16 +1,110 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>查询功能</title>
-</head>
-<body>
-    <p>根据条件查询新闻</p>
-    {% for item in resultList %}
-        {{item.title}}<br/>
-    {% endfor %}
-    <form action="search" method="post">
-        label:<input type="text" name="label"><br>
-        <input type="submit">
-    </form>
-</body>
-</html>
+{% extends 'system/base.html' %}
+
+{% block title %}{{ label }} - 网络舆情分析系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 class="card-title">{{ label }}分类新闻 (共 {{ total_count }} 条)</h3>
+        <a href="{% url 'index' %}" class="btn btn-sm btn-secondary">返回首页</a>
+    </div>
+    
+    {% if results %}
+    <ul class="news-list">
+        {% for news in results %}
+        <li class="news-item">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="flex: 1;">
+                    <a href="{% url 'news_detail' news.id %}" class="title">{{ news.title }}</a>
+                    <div class="meta">
+                        <span class="label">{{ news.label }}</span>
+                        <span>{{ news.time_str }}</span>
+                    </div>
+                </div>
+                {% if user.is_authenticated %}
+                <button class="btn btn-sm btn-secondary favorite-btn" data-news-id="{{ news.id }}" data-news-url="{{ news.url }}" onclick="toggleFavorite(this)">
+                    收藏
+                </button>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    
+    {% if results.has_other_pages %}
+    <div class="pagination">
+        {% if results.has_previous %}
+        <a href="?myLabel={{ label }}&page={{ results.previous_page_number }}">上一页</a>
+        {% endif %}
+        
+        {% for num in results.paginator.page_range %}
+            {% if results.number == num %}
+            <span class="current">{{ num }}</span>
+            {% elif num > results.number|add:'-3' and num < results.number|add:'3' %}
+            <a href="?myLabel={{ label }}&page={{ num }}">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        
+        {% if results.has_next %}
+        <a href="?myLabel={{ label }}&page={{ results.next_page_number }}">下一页</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">📭</div>
+        <p>该分类下暂无新闻</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleFavorite(btn) {
+    var newsId = btn.dataset.newsId;
+    var newsUrl = btn.dataset.newsUrl;
+    var isFavorited = btn.classList.contains('btn-danger');
+    
+    var url = isFavorited ? '{% url "remove_favorite" %}' : '{% url "add_favorite" %}';
+    var data = isFavorited ? { news_url: newsUrl } : { news_id: newsId };
+    
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.setRequestHeader('X-CSRFToken', getCookie('csrftoken'));
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            var response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                if (isFavorited) {
+                    btn.classList.remove('btn-danger');
+                    btn.classList.add('btn-secondary');
+                    btn.textContent = '收藏';
+                } else {
+                    btn.classList.remove('btn-secondary');
+                    btn.classList.add('btn-danger');
+                    btn.textContent = '已收藏';
+                }
+                alert(response.message);
+            } else {
+                alert(response.message);
+            }
+        }
+    };
+    
+    var formData = [];
+    for (var key in data) {
+        formData.push(encodeURIComponent(key) + '=' + encodeURIComponent(data[key]));
+    }
+    xhr.send(formData.join('&'));
+}
+
+function getCookie(name) {
+    var value = "; " + document.cookie;
+    var parts = value.split("; " + name + "=");
+    if (parts.length == 2) return parts.pop().split(";").shift();
+}
+</script>
+{% endblock %}

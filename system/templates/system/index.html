@@ -1,16 +1,109 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>系统首页</title>
+    <meta charset="utf-8">
+    <title>网络舆情分析系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+        .header { text-align: center; color: white; margin-bottom: 50px; }
+        .header h1 { font-size: 42px; margin-bottom: 15px; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .header p { font-size: 18px; opacity: 0.9; }
+        .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; margin-bottom: 50px; }
+        .module-card { background: white; border-radius: 15px; padding: 30px; text-decoration: none; display: block; transition: all 0.3s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .module-card:hover { transform: translateY(-5px); box-shadow: 0 15px 40px rgba(0,0,0,0.2); }
+        .module-icon { width: 60px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 20px; }
+        .module-card h3 { font-size: 20px; color: #333; margin-bottom: 10px; }
+        .module-card p { font-size: 14px; color: #666; line-height: 1.6; }
+        .module-sentiment .module-icon { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .module-topics .module-icon { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .module-cloud .module-icon { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .module-hot .module-icon { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); color: #c2410c; }
+        .module-sensitive .module-icon { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; }
+        .module-search .module-icon { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #4338ca; }
+        .module-label .module-icon { background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%); color: #991b1b; }
+        .news-section { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .news-section h2 { font-size: 22px; color: #333; margin-bottom: 25px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        .news-list { list-style: none; }
+        .news-item { padding: 15px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+        .news-item:last-child { border-bottom: none; }
+        .news-title { color: #333; text-decoration: none; font-size: 15px; }
+        .news-title:hover { color: #667eea; }
+        .news-meta { display: flex; gap: 15px; font-size: 13px; color: #999; }
+        .label-tag { padding: 3px 10px; background: #e0e7ff; color: #4338ca; border-radius: 15px; font-size: 12px; }
+        .footer { text-align: center; color: white; opacity: 0.7; margin-top: 50px; font-size: 14px; }
+    </style>
 </head>
 <body>
-    <p>首页显示一定数目的新闻</p>
-    {% for item in sinaNewsList %}
-        {{item.title}}<br/>
-    {% endfor %}
-    <form action="showAsLabel" method="post">
-        label:<input type="text" name="myLabel"><br>
-        <input type="submit">
-    </form>
+    <div class="container">
+        <div class="header">
+            <h1>网络舆情分析系统</h1>
+            <p>智能分析 · 实时监测 · 数据可视化</p>
+        </div>
+        
+        <div class="modules-grid">
+            <a href="/sentiment_analysis" class="module-card module-sentiment">
+                <div class="module-icon">📊</div>
+                <h3>情感分析模块</h3>
+                <p>对新闻内容进行情感判断，区分正面、负面和中性。展示情感趋势图和占比分析。</p>
+            </a>
+            
+            <a href="/hot_topics" class="module-card module-topics">
+                <div class="module-icon">🔥</div>
+                <h3>热点话题追踪</h3>
+                <p>识别和提取热门话题，展示热门话题排行、热度变化趋势和话题发展时间线。</p>
+            </a>
+            
+            <a href="/keyword_cloud" class="module-card module-cloud">
+                <div class="module-icon">☁️</div>
+                <h3>关键词词云展示</h3>
+                <p>从新闻标题提取关键词，生成交互式词云图，支持按分类查看差异，点击可查相关舆情。</p>
+            </a>
+            
+            <a href="/hot_news" class="module-card module-hot">
+                <div class="module-icon">⭐</div>
+                <h3>热门舆情分析</h3>
+                <p>结合热度评分和情感分析，展示最受关注的新闻内容，支持按分类筛选查看。</p>
+            </a>
+            
+            <a href="/sensitive_news" class="module-card module-sensitive">
+                <div class="module-icon">⚠️</div>
+                <h3>敏感舆情监测</h3>
+                <p>基于情感分析自动识别负面倾向较强的舆情，按风险等级排序，支持敏感度阈值调整。</p>
+            </a>
+            
+            <a href="/search" class="module-card module-search">
+                <div class="module-icon">🔍</div>
+                <h3>高级搜索</h3>
+                <p>按标签、关键词、时间等条件组合查询新闻，精准定位所需舆情信息。</p>
+            </a>
+            
+            <a href="/showAsLabel?myLabel=体育" class="module-card module-label">
+                <div class="module-icon">🏷️</div>
+                <h3>分类浏览</h3>
+                <p>按新闻分类标签浏览内容，支持体育、娱乐、财经、科技、军事等多个分类。</p>
+            </a>
+        </div>
+        
+        <div class="news-section">
+            <h2>📰 最新新闻（按时间排序）</h2>
+            <ul class="news-list">
+                {% for item in sinaNewsList %}
+                <li class="news-item">
+                    <a href="{{ item.url }}" target="_blank" class="news-title">{{ item.title }}</a>
+                    <div class="news-meta">
+                        <span class="label-tag">{{ item.label }}</span>
+                        <span>{{ item.time }}</span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <div class="footer">
+            <p>网络舆情分析系统 © 2024 | 基于 Django + PySpark 构建</p>
+        </div>
+    </div>
 </body>
 </html>
